@@ -6,6 +6,7 @@
 
 pub mod config;
 pub mod corpus;
+pub mod cq;
 pub mod desk;
 pub mod embed;
 pub mod help;
@@ -17,6 +18,7 @@ pub mod releases;
 pub mod report;
 pub mod reuse;
 pub mod sections;
+pub mod structural;
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -107,6 +109,17 @@ pub fn load(path: &Path) -> Result<Index, String> {
             owl_files.extend(found);
         }
     }
+    // Competency questions: queries/ holds one query per question and test data, which is not part
+    // of the ontology and is read only to run the queries.
+    let queries = path.join("queries");
+    if path.is_dir() && queries.is_dir() {
+        if let Some((req, files)) = cq::load(&queries)? {
+            index
+                .inputs
+                .extend(files.iter().map(|p| p.display().to_string()));
+            index.requirements = Some(req);
+        }
+    }
     let loaded: Vec<Result<owl::LoadedOntology, String>> = std::thread::scope(|scope| {
         let handles: Vec<_> = owl_files
             .iter()
@@ -191,7 +204,9 @@ pub fn report_with(index: &Index, ctx: &Context) -> Report {
             1,
             scope.spawn(move || sections::structure_with(index, rels)),
         );
-        handles.insert(3, scope.spawn(move || reuse::reuse(index, rels)));
+        handles.insert(2, scope.spawn(move || structural::structural(index)));
+        handles.insert(4, scope.spawn(move || reuse::reuse(index, rels)));
+        handles.insert(5, scope.spawn(move || cq::requirements(index)));
         handles.push(scope.spawn(move || corpus::coherence(index, emb)));
         handles.push(scope.spawn(move || corpus::corpus_fit(index, emb)));
         handles
@@ -286,6 +301,9 @@ fn overview(index: &Index, sections: &[Section]) -> Overview {
     }
     if let Some(s) = find("provenance") {
         kpis.push(ratio_kpi("Terms with a definition", s));
+    }
+    if let Some(s) = find("requirements") {
+        kpis.push(ratio_kpi("Competency questions answered", s));
     }
     if let Some(s) = find("traceability") {
         kpis.push(ratio_kpi("Groups naming a requirement", s));

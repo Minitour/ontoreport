@@ -44,10 +44,16 @@ fn structure_finds_broken_chains_across_files_and_candidates() {
     // "undefined thing" through the desk's parent-chain table; "dropped term" is out and not checked.
     assert_eq!(
         elements(s, "no path to the top class"),
-        vec!["chart", "orphan class"]
+        vec!["chart", "dropped child", "orphan class"]
     );
+    // "dropped child" is kept, but its parent "dropped term" is marked out.
+    assert_eq!(
+        elements(s, "kept term under an excluded parent"),
+        vec!["dropped child"]
+    );
+    assert_eq!(metric(s, "kept terms under an excluded parent"), 1);
     assert_eq!(metric(s, "classes checked (ontology file)"), 3);
-    assert_eq!(metric(s, "classes checked (desk candidates)"), 4);
+    assert_eq!(metric(s, "classes checked (desk candidates)"), 5);
     assert_eq!(metric(s, "tree errors recorded by the desk"), 1);
     let orphan = s
         .findings
@@ -58,7 +64,7 @@ fn structure_finds_broken_chains_across_files_and_candidates() {
 }
 
 #[test]
-fn provenance_counts_missing_definitions_and_weak_sources() {
+fn provenance_counts_missing_definitions_and_sources() {
     let r = run();
     let s = section(&r, "provenance");
     // An elucidation counts as a definition; the ontology header page is not a term.
@@ -66,7 +72,8 @@ fn provenance_counts_missing_definitions_and_weak_sources() {
         elements(s, "no definition"),
         vec!["editor note", "orphan class", "undefined thing"]
     );
-    assert_eq!(elements(s, "definition cites a weak source"), vec!["chart"]);
+    assert!(elements(s, "definition without a source").contains(&"chart".to_string()));
+    assert!(!elements(s, "definition without a source").contains(&"water sample".to_string()));
     assert_eq!(metric(s, "without a definition (ontology file)"), 2);
     assert_eq!(metric(s, "without a definition (desk candidates)"), 1);
     assert_eq!(
@@ -81,7 +88,7 @@ fn provenance_counts_missing_definitions_and_weak_sources() {
             s,
             "definitions with their own source annotation (desk candidates)"
         ),
-        1
+        2
     );
 }
 
@@ -108,7 +115,7 @@ fn review_status_counts_terms_by_source() {
     let s = section(&r, "review");
     assert_eq!(
         metric(s, "terms by status: EX"),
-        serde_json::json!({"debatable": 1, "in": 3, "out": 1})
+        serde_json::json!({"debatable": 1, "in": 4, "out": 1})
     );
 }
 

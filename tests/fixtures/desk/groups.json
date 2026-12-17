@@ -1,10 +1,11 @@
 {
  "sources": [
   {"source": "EX", "release": "2026-01-01", "categories": [{"name": "c", "groups": [
-   {"id": "g-in", "name": "Kept group", "terms": ["water sample", "chart"], "status": "in", "serves": "A1, B12 (values)",
+   {"id": "g-in", "name": "Kept group", "terms": ["water sample", "chart", "dropped child"], "status": "in", "serves": "A1, B12 (values)",
     "info": {
      "water sample": {"i": "EX:1", "u": "http://example.org/E1", "d": "A sample of water.", "ds": ["EX:9"], "p": ["sample"], "k": "class"},
-     "chart": {"i": "EX:2", "u": "http://example.org/E2", "d": "A graphic. Source: https://en.wikipedia.org/wiki/Chart", "p": ["broken link"], "k": "class"}}},
+     "chart": {"i": "EX:2", "u": "http://example.org/E2", "d": "A graphic.", "p": ["broken link"], "k": "class"},
+     "dropped child": {"i": "EX:6", "u": "http://example.org/E6", "d": "A child of a dropped term.", "ds": ["EX:9"], "p": ["dropped term"], "k": "class"}}},
    {"id": "g-why", "name": "Reasoned group", "terms": ["undefined thing"], "status": "debatable", "why": "Needed by the core.",
     "info": {"undefined thing": {"i": "EX:3", "d": "", "p": ["chained parent"], "k": "class"}}},
    {"id": "g-none", "name": "Unjustified group", "terms": ["loose term"], "status": "in",

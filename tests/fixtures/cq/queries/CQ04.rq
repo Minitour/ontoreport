@@ -1,0 +1,3 @@
+# CQ04: Who sold a given item?
+PREFIX : <https://w3id.org/demo/shop#>
+ASK { :item1 :soldBy ?who }

@@ -1,0 +1,8 @@
+@prefix : <https://w3id.org/demo/shop#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+
+<https://w3id.org/demo/shop/test-data> a owl:Ontology .
+
+:item1 a owl:NamedIndividual , :Item ; :belongsTo :category1 ; :soldBy :person1 .
+:category1 a owl:NamedIndividual , :Category .
+:person1 a owl:NamedIndividual , :Person .

@@ -1,0 +1,16 @@
+@prefix : <https://w3id.org/demo/shop#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+<https://w3id.org/demo/shop> a owl:Ontology .
+
+:Item a owl:Class ; rdfs:label "item" .
+:Category a owl:Class ; rdfs:label "category" .
+:Person a owl:Class ; rdfs:label "person" .
+:Unused a owl:Class ; rdfs:label "unused" .
+:SoldItem a owl:Class ; rdfs:label "sold item" ;
+    owl:equivalentClass [ a owl:Class ; owl:intersectionOf ( :Item
+        [ a owl:Restriction ; owl:onProperty :soldBy ; owl:someValuesFrom :Person ] ) ] .
+:belongsTo a owl:ObjectProperty ; rdfs:label "belongs to" ; rdfs:domain :Item ; rdfs:range :Category .
+:createdBy a owl:ObjectProperty ; rdfs:label "created by" ; rdfs:domain :Item ; rdfs:range :Person .
+:soldBy a owl:ObjectProperty ; rdfs:label "sold by" ; rdfs:domain :Item ; rdfs:domain :Category ; rdfs:range :Person .

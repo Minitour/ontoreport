@@ -161,11 +161,19 @@ pub fn about(name: &str) -> Option<&'static str> {
             "Definitions that carry a 'definition source' annotation (IAO:0000119) saying where the text comes \
              from. Counted for information: a reused term is already sourced by the release it was taken from."
         }
-        "citing a weak source" => {
-            "Definitions whose text or source mentions Wikipedia, which is not a citable scholarly source."
+        "definitions without a source annotation" => {
+            "Definitions that carry no 'definition source' annotation (IAO:0000119). Each is listed as a \
+             finding, so that the project can decide whether the release the term was taken from is source \
+             enough."
+        }
+        "placeholder namespaces" => {
+            "Namespaces on a host reserved for examples and tests, such as example.org. Identifiers on them \
+             do not resolve, so the ontology needs a persistent address before it is published."
         }
         "terms without a definition, by source" => "Where the terms without a definition come from.",
-        "definitions citing a weak source, by source" => "Where the definitions that cite a weak source come from.",
+        "definitions without a source annotation, by source" => {
+            "Where the definitions without a source annotation come from."
+        }
 
         // ── traceability ────────────────────────────────────────────────
         "groups naming a requirement" => {
@@ -266,6 +274,176 @@ pub fn about(name: &str) -> Option<&'static str> {
         "families in the subset" => {
             "Concept families inside the domain-relevant subset, as the 2023 evaluation scored them: a parent in \
              the subset with the children the subset keeps."
+        }
+
+        // ── new in 1.1.0: requirements, structural metrics ─────────────
+        "terms placed differently in two source releases" => {
+            "Reused terms that two source releases place under different parents, with no parent in common (for example a class that one ontology imports and files elsewhere). The project has to choose one placement."
+        }
+        "kept terms under an excluded parent" => {
+            "Candidate terms that are kept (In or Debatable) although the review desk marked their parent Out, so the parent will not be in the ontology."
+        }
+        "competency questions answered" => {
+            "The share of the project's competency questions whose query returns a result on the ontology and its test data, and uses no property with two or more domains or ranges. Higher is better."
+        }
+        "competency questions" => {
+            "How many competency questions the project records as query files (queries/*.rq)."
+        }
+        "answered" => {
+            "Questions whose query returns a result and uses no property with two or more domains or ranges."
+        }
+        "not answered: no result" => {
+            "Questions whose query runs but returns nothing: the ontology or the test data lacks what the query asks for."
+        }
+        "not answered: property with several domains or ranges" => {
+            "Questions whose query returns a result but names a property with two or more domains or ranges (pitfall P19). OWL reads these as an intersection, so the result does not show that the ontology models the question as intended."
+        }
+        "without a query" => {
+            "Question files that hold a question but no query, so the question cannot be checked."
+        }
+        "queries that could not be run" => {
+            "Queries that do not parse or fail when evaluated."
+        }
+        "test-data files" => {
+            "Ontology files in the queries folder, read together with the ontology to run the queries. Their individuals are not counted as terms of the ontology."
+        }
+        "classes and properties checked" => {
+            "Classes, object properties and data properties of the ontology files, checked for whether any question's query names them."
+        }
+        "named by at least one question" => {
+            "Classes and properties that at least one query names. A term that no query names has no requirement recorded for it."
+        }
+        "classes and properties that a question names" => {
+            "The share of classes and properties that at least one competency-question query names."
+        }
+        "classes" => {
+            "Classes declared in the ontology files (owl:Thing and owl:Nothing are not counted)."
+        }
+        "leaf classes" => {
+            "Classes with no subclass in the inferred hierarchy."
+        }
+        "object properties" => {
+            "Object properties declared in the ontology files."
+        }
+        "data properties" => {
+            "Data properties declared in the ontology files."
+        }
+        "individuals" => {
+            "Named individuals declared in the ontology files."
+        }
+        "depth of the class hierarchy" => {
+            "The longest chain of subclass links from a leaf class up to owl:Thing, in the hierarchy inferred by the reasoner."
+        }
+        "classes with two or more parents" => {
+            "Classes with two or more direct parents in the inferred hierarchy."
+        }
+        "classes with a logical definition" => {
+            "Classes that an equivalence axiom defines by a class expression (for example an intersection of a parent and a restriction), so that a reasoner can classify other classes under them."
+        }
+        "oquare score" => {
+            "The overall OQuaRE score from 1 (worst) to 5: the mean of the seven quality characteristics, each the mean of sub-characteristics computed from the metric scores."
+        }
+        "oquare structural" => {
+            "The OQuaRE structural characteristic, from 1 (worst) to 5: the mean of its sub-characteristics, each computed from the metric scores."
+        }
+        "oquare functional adequacy" => {
+            "The OQuaRE functional adequacy characteristic, from 1 (worst) to 5: the mean of its sub-characteristics, each computed from the metric scores."
+        }
+        "oquare maintainability" => {
+            "The OQuaRE maintainability characteristic, from 1 (worst) to 5: the mean of its sub-characteristics, each computed from the metric scores."
+        }
+        "oquare operability" => {
+            "The OQuaRE operability characteristic, from 1 (worst) to 5: the mean of its sub-characteristics, each computed from the metric scores."
+        }
+        "oquare reliability" => {
+            "The OQuaRE reliability characteristic, from 1 (worst) to 5: the mean of its sub-characteristics, each computed from the metric scores."
+        }
+        "oquare transferability" => {
+            "The OQuaRE transferability characteristic, from 1 (worst) to 5: the mean of its sub-characteristics, each computed from the metric scores."
+        }
+        "oquare compatibility" => {
+            "The OQuaRE compatibility characteristic, from 1 (worst) to 5: the mean of its sub-characteristics, each computed from the metric scores."
+        }
+        "anonto, annotations per class" => {
+            "Labels and comments (rdfs:label, rdfs:comment) on classes, divided by the number of classes. Shown as its value and as OQuaRE's score from 1 (worst) to 5."
+        }
+        "aronto, attributes per class" => {
+            "Data-property restrictions on classes, divided by the number of classes. Shown as its value and as OQuaRE's score from 1 (worst) to 5."
+        }
+        "cboonto, coupling: direct parents per class" => {
+            "Direct parents summed over all classes, divided by the number of classes, in the inferred hierarchy. Shown as its value and as OQuaRE's score from 1 (worst) to 5."
+        }
+        "cbonto2, coupling: direct parents per class, second form" => {
+            "The second coupling metric of OQuaRE; computed here by the same formula as CBOOnto. Shown as its value and as OQuaRE's score from 1 (worst) to 5."
+        }
+        "cronto, individuals per class" => {
+            "Named individuals divided by classes. Shown as its value and as OQuaRE's score from 1 (worst) to 5."
+        }
+        "ditonto, depth of the hierarchy" => {
+            "The longest path from a leaf class to owl:Thing. Shown as its value and as OQuaRE's score from 1 (worst) to 5."
+        }
+        "inronto, subclass relationships per class" => {
+            "Subclass links divided by classes. Shown as its value and as OQuaRE's score from 1 (worst) to 5."
+        }
+        "lcomonto, lack of cohesion: mean path length" => {
+            "The mean length of the paths from the leaf classes to owl:Thing. Long paths count as low cohesion. Shown as its value and as OQuaRE's score from 1 (worst) to 5."
+        }
+        "naconto, direct parents per leaf class" => {
+            "Direct parents of the leaf classes, divided by the number of leaf classes. Shown as its value and as OQuaRE's score from 1 (worst) to 5."
+        }
+        "noconto, children per non-leaf class" => {
+            "Subclass links divided by the number of classes that have a subclass. Shown as its value and as OQuaRE's score from 1 (worst) to 5."
+        }
+        "nomonto, property usages per class" => {
+            "Uses of properties in class axioms, divided by classes. Shown as its value and as OQuaRE's score from 1 (worst) to 5."
+        }
+        "ponto, asserted parents per class" => {
+            "Asserted direct parents summed over all classes, divided by classes. Shown as its value and as OQuaRE's score from 1 (worst) to 5."
+        }
+        "pronto, share of property usages among relationships" => {
+            "Property usages divided by property usages plus subclass links. Shown as its value and as OQuaRE's score from 1 (worst) to 5."
+        }
+        "rfconto, property usages and parents per class" => {
+            "Property usages plus direct parents, divided by classes. Shown as its value and as OQuaRE's score from 1 (worst) to 5."
+        }
+        "rronto, share of subclass links among relationships" => {
+            "Subclass links divided by subclass links plus property usages. Shown as its value and as OQuaRE's score from 1 (worst) to 5."
+        }
+        "tmonto, tangledness: share of classes with several parents" => {
+            "Classes with two or more direct parents, divided by the number of classes minus one. Shown as its value and as OQuaRE's score from 1 (worst) to 5."
+        }
+        "tmonto2, ancestors per multi-parent class" => {
+            "Direct parents of the classes that have several, divided by the number of such classes. Shown as its value and as OQuaRE's score from 1 (worst) to 5."
+        }
+        "wmconto, path length per leaf class" => {
+            "The summed length of the paths from leaves to owl:Thing, divided by the number of leaf classes. Shown as its value and as OQuaRE's score from 1 (worst) to 5."
+        }
+        "wmconto2, paths per leaf class" => {
+            "The number of paths from leaves to owl:Thing, divided by the number of leaf classes. Shown as its value and as OQuaRE's score from 1 (worst) to 5."
+        }
+        "placed differently in two sources" => {
+            "Two source releases place this term under different parents, with no parent in common. The project has to choose one placement."
+        }
+        "kept term under an excluded parent" => {
+            "The term is kept, but the review desk marked its parent Out, so the parent will not be in the ontology."
+        }
+        "definition without a source" => {
+            "The definition carries no 'definition source' annotation (IAO:0000119)."
+        }
+        "placeholder namespace" => {
+            "Identifiers on a host reserved for examples and tests, such as example.org. They do not resolve."
+        }
+        "question not answered" => {
+            "The question's query returns no result, or it names a property with two or more domains or ranges."
+        }
+        "question without a query" => {
+            "The question file holds no query, so the question cannot be checked."
+        }
+        "query could not be run" => {
+            "The query does not parse or fails when evaluated."
+        }
+        "no competency question names the term" => {
+            "No competency-question query names this class or property, so no requirement is recorded for it."
         }
         _ => return None,
     };

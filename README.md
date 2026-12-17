@@ -4,8 +4,8 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](https://opensource.org/licenses/MIT)
 
 A quality report for OWL ontologies that reads the **project record** as well as the ontology:
-whether every term traces to a requirement, every definition to a cited source, every reused term
-to its source release, and how much of the ontology has been reviewed. One native binary per
+whether the ontology answers its competency questions, every definition names a source, every reused
+term matches its source release, and how much of the ontology has been reviewed. One native binary per
 platform, written in Rust, distributed on npm and PyPI.
 
 ## Usage
@@ -29,6 +29,7 @@ All inputs are optional; a section whose input is missing is marked "not run".
 |---|---|
 | Ontology files: RDF/XML (`.owl`, `.rdf`), OWL functional syntax (`.ofn`), Turtle (`.ttl`), N-Triples (`.nt`) | the folder, `ontology/`, `ontologies/`, `src/ontology/`, or a single file |
 | Review-desk data: `g0.json` (statements of an ontology file), `groups.json` (candidate terms), `check.json` (the desk's self-check) | the folder or `data/` |
+| Competency questions: one SPARQL query per question (`CQ01.rq`, ...), with the question as a `#` comment on the first line, and optional test individuals (`test-data.owl`), as AODK writes them | `queries/` |
 | Recorded decisions: `decisions.json` | the folder or `qc/` |
 | Domain concepts: `concepts.json` or `concepts.txt` (or `--concepts FILE`) | the folder or `corpus/` |
 | Source releases that are not OBO ontologies: `releases.toml` | the folder |
@@ -53,16 +54,24 @@ raising the finding again:
 
 | Section | What it reports |
 |---|---|
-| Consistency and pitfalls | OWL 2 EL consistency and unsatisfiable classes (whelk); the 31 OOPS!-style pitfalls of OWL-MCP, each with its recorded decision; imports not loaded |
-| Structure | Classes without a path to the top class: BFO's *entity* when the project uses BFO, otherwise `owl:Thing` |
-| Provenance | Terms without a definition; definitions citing a weak source; definitions with their own source annotation |
-| Reuse fidelity | Each reused term against the release it came from: missing, obsolete (with its replacement), under an obsolete class, a different label or definition, a definition the release does not give; identifiers used under two names |
+| Consistency and pitfalls | OWL 2 EL consistency and unsatisfiable classes (whelk); OWL-MCP's pitfall scanner, which implements 31 pitfalls of the OOPS! catalogue, each with its recorded decision; imports not loaded |
+| Structure | Classes without a path to the top class: BFO's *entity* when the project uses BFO, otherwise `owl:Thing`; kept candidates whose parent the review desk marked Out |
+| Structural metrics | The OQuaRE metrics (richness, coupling, cohesion, depth) with their scores, the seven OQuaRE characteristics and the overall score, as OWL-MCP's `test_quality`; classes with a logical definition |
+| Provenance | Terms without a definition; definitions with and without a source annotation; placeholder namespaces (`example.org`) |
+| Reuse fidelity | Each reused term against the release it came from: missing, obsolete (with its replacement), under an obsolete class, a different label or definition, a definition the release does not give; identifiers used under two names; terms that two source releases place under different parents |
+| Competency questions | Each question's query, run over the ontology and its test data: answered, not answered, without a query, or not runnable; classes and properties that no query names |
 | Traceability | What each kept group on a review desk says it serves (competency questions, use cases) |
 | Review status | Candidate terms by source and status, with a drill-down by source, category and group |
 | Semantic coherence | CSS, PSS and PDA of every concept family (a class with two or more subclasses), from sentence embeddings; children whose family scores better without them |
 | Corpus fit | Domain coverage, ontology relevance and sub-ontology relevance against a domain-concept list; the most frequent domain concepts the ontology lacks; CSS, PSS and PDA of the domain-relevant subset |
 
-Planned: requirements coverage, and review decisions from a desk export.
+### Competency questions
+
+A question is answered when its query returns a result and none of the properties it names has two or
+more domains or ranges (pitfall P19), the rule of the AODK evaluation. The queries run over the ontology
+files and the test data loaded together, without reasoning; the test individuals are not counted as
+terms of the ontology. ontoreport runs the queries but does not write them: whether a query expresses
+its question depends on the agent or engineer who wrote it.
 
 ### Reuse fidelity and `releases.toml`
 
@@ -163,7 +172,7 @@ ontology-assessment workflow:
    ([`references/findings.md`](skills/ontoreport/references/findings.md) explains every check);
 4. record decisions and re-run.
 
-The skill ships its test cases under `evals/`; they need ontoreport 1.0.0 or later on the PATH.
+The skill ships its test cases under `evals/`; they need ontoreport 1.1.0 or later on the PATH.
 
 ## Install
 

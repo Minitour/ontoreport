@@ -137,6 +137,12 @@ pub fn load(dir: &Path, index: &mut Index) -> Result<Vec<String>, String> {
     let g0 = dir.join("g0.json");
     if g0.is_file() {
         let pages: Vec<Page> = parse(&g0)?;
+        index.desk_ontology_iris.extend(
+            pages
+                .iter()
+                .filter(|p| p.k.as_deref() == Some("ontology"))
+                .filter_map(|p| p.iri.clone()),
+        );
         index
             .terms
             .extend(pages.into_iter().filter_map(statement_term));

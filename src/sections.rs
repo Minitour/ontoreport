@@ -17,7 +17,9 @@ const TOP_LABELS: &[&str] = &[
     "thing",
     "http://purl.obolibrary.org/obo/bfo_0000001",
 ];
-const WEAK_SOURCES: &[&str] = &["wikipedia.org", "wikipedia"];
+/// Hosts reserved for examples and tests (RFC 2606, RFC 6761): a namespace on one is a placeholder.
+const PLACEHOLDER_HOSTS: &[&str] = &["example.org", "example.com", "example.net", "localhost"];
+const PLACEHOLDER_TLDS: &[&str] = &[".example", ".test", ".invalid", ".localhost"];
 
 /// Review statuses in display order; anything else is grouped under "other".
 pub const STATUSES: &[&str] = &["in", "debatable", "out", "other"];
@@ -511,6 +513,44 @@ pub fn structure_with<'a>(index: &'a Index, releases: Option<&'a Releases>) -> S
          imports. Candidates marked out are not checked."
             .into(),
     );
+    if index.has(Origin::Candidates) && !index.include_out {
+        // A kept candidate whose parent the desk marked Out: the parent will not be in the ontology.
+        let mut kept: HashSet<&str> = HashSet::new();
+        let mut out: HashSet<&str> = HashSet::new();
+        for t in index
+            .terms
+            .iter()
+            .filter(|t| t.origin == Origin::Candidates)
+        {
+            if in_scope(index, t) {
+                kept.insert(t.key.as_str());
+            } else {
+                out.insert(t.key.as_str());
+            }
+        }
+        let mut under_out = 0u64;
+        for t in index
+            .terms
+            .iter()
+            .filter(|t| t.origin == Origin::Candidates && in_scope(index, t))
+        {
+            let gone: Vec<&str> = t
+                .parents
+                .iter()
+                .map(String::as_str)
+                .filter(|p| out.contains(p) && !kept.contains(p))
+                .collect();
+            if !gone.is_empty() {
+                under_out += 1;
+                s.findings.push(finding(
+                    "kept term under an excluded parent",
+                    t,
+                    format!("parent marked out: {}", gone.join(", ")),
+                ));
+            }
+        }
+        s.metric("kept terms under an excluded parent", under_out);
+    }
     if !index.recorded.is_empty() {
         s.metric("tree errors recorded by the desk", index.recorded.len());
         s.notes.push(
@@ -526,7 +566,7 @@ pub fn structure_with<'a>(index: &'a Index, releases: Option<&'a Releases>) -> S
 pub fn provenance(index: &Index) -> Section {
     let mut s = Section::new("provenance", "Provenance");
     let mut missing_by: BTreeMap<String, u64> = BTreeMap::new();
-    let mut weak_by: BTreeMap<String, u64> = BTreeMap::new();
+    let mut unsourced_by: BTreeMap<String, u64> = BTreeMap::new();
     for origin in [Origin::Statements, Origin::Candidates] {
         if !index.has(origin) {
             continue;
@@ -536,7 +576,7 @@ pub fn provenance(index: &Index) -> Section {
             .iter()
             .filter(|t| t.origin == origin && in_scope(index, t) && t.kind != "individual")
             .collect();
-        let (mut no_def, mut with_src, mut weak) = (0u64, 0u64, 0u64);
+        let (mut no_def, mut with_src) = (0u64, 0u64);
         for t in &terms {
             if t.definitions.is_empty() {
                 no_def += 1;
@@ -546,22 +586,10 @@ pub fn provenance(index: &Index) -> Section {
             }
             if !t.definition_sources.is_empty() {
                 with_src += 1;
-            }
-            let hay = t
-                .definitions
-                .iter()
-                .chain(t.definition_sources.iter())
-                .map(|x| x.to_lowercase())
-                .collect::<Vec<_>>()
-                .join(" ");
-            if let Some(w) = WEAK_SOURCES.iter().find(|w| hay.contains(*w)) {
-                weak += 1;
-                *weak_by.entry(place(t)).or_default() += 1;
-                s.findings.push(finding(
-                    "definition cites a weak source",
-                    t,
-                    format!("mentions {w}"),
-                ));
+            } else {
+                *unsourced_by.entry(place(t)).or_default() += 1;
+                s.findings
+                    .push(finding("definition without a source", t, String::new()));
             }
         }
         let o = origin_name(origin);
@@ -571,7 +599,10 @@ pub fn provenance(index: &Index) -> Section {
             format!("definitions with their own source annotation ({o})"),
             with_src,
         );
-        s.metric(format!("citing a weak source ({o})"), weak);
+        s.metric(
+            format!("definitions without a source annotation ({o})"),
+            terms.len() as u64 - no_def - with_src,
+        );
         s.charts.push(Chart::Ratio {
             title: format!("Terms with a definition ({o})"),
             part: terms.len() as u64 - no_def,
@@ -582,17 +613,73 @@ pub fn provenance(index: &Index) -> Section {
     s.charts
         .push(bars("Terms without a definition, by source", missing_by, 0));
     s.charts.push(bars(
-        "Definitions citing a weak source, by source",
-        weak_by,
+        "Definitions without a source annotation, by source",
+        unsourced_by,
         0,
     ));
+    // Placeholder namespaces: identifiers on a host reserved for examples.
+    let mut placeholder: BTreeMap<String, u64> = BTreeMap::new();
+    for iri in index
+        .terms
+        .iter()
+        .filter(|t| in_scope(index, t))
+        .filter_map(|t| t.iri.as_deref())
+        .chain(index.ontologies.iter().filter_map(|o| o.iri.as_deref()))
+        .chain(index.desk_ontology_iris.iter().map(String::as_str))
+    {
+        if let Some(ns) = placeholder_namespace(iri) {
+            *placeholder.entry(ns).or_default() += 1;
+        }
+    }
+    s.metric("placeholder namespaces", placeholder.len());
+    for (ns, n) in placeholder {
+        s.findings.push(Finding {
+            check: "placeholder namespace".into(),
+            element: ns,
+            origin: Origin::Statements,
+            source: None,
+            status: None,
+            detail: format!(
+                "{n} identifier(s) are on a host reserved for examples; a published ontology needs a \
+                 persistent address"
+            ),
+        });
+    }
     s.notes.push(
         "BFO elucidations count as definitions. A reused term's definition is quoted from its source release, \
-         which the record names; the source ontology's own definition-source annotation is counted, not \
-         required. Locators (page or section) and the bibliography are checked in a later version."
+         which the record names. A definition without a source annotation (IAO:0000119) is listed, so \
+         that the project can decide whether the release it was taken from is source enough."
             .into(),
     );
     s.finish()
+}
+
+/// The namespace of an IRI when its host is reserved for examples or tests, e.g.
+/// `http://example.org/ontology/x/`.
+pub fn placeholder_namespace(iri: &str) -> Option<String> {
+    let rest = iri.split_once("://")?.1;
+    let host = rest
+        .split(['/', '#', '?'])
+        .next()?
+        .rsplit('@')
+        .next()?
+        .split(':')
+        .next()?
+        .to_ascii_lowercase();
+    let reserved = PLACEHOLDER_HOSTS
+        .iter()
+        .any(|h| host == *h || host.ends_with(&format!(".{h}")))
+        || PLACEHOLDER_TLDS.iter().any(|t| host.ends_with(t));
+    if !reserved {
+        return None;
+    }
+    let cut = iri.rfind(['#', '/']).map(|i| i + 1).unwrap_or(iri.len());
+    // An IRI that is only scheme and host is its own namespace.
+    Some(if cut <= iri.find("://").map(|i| i + 3).unwrap_or(0) {
+        iri.to_string()
+    } else {
+        iri[..cut].to_string()
+    })
 }
 
 fn finding(check: &'static str, t: &Term, detail: String) -> Finding {
@@ -631,7 +718,7 @@ pub fn traceability(index: &Index) -> Section {
         return Section::not_run(
             "traceability",
             "Traceability",
-            "needs requirement links: desk groups, or a requirements file (later version)",
+            "needs a review desk, whose groups name the requirements they serve",
         );
     }
     let mut s = Section::new("traceability", "Traceability");
@@ -721,7 +808,7 @@ pub fn review(index: &Index) -> Section {
         return Section::not_run(
             "review",
             "Review status",
-            "needs review records (desk groups or a decisions export)",
+            "needs the review records of a review desk",
         );
     }
     let mut s = Section::new("review", "Review status");
@@ -830,7 +917,7 @@ pub fn review(index: &Index) -> Section {
     });
     s.notes.push(
         "Statuses are those published with the desk, which may be the assistant's proposals; the reviewer's own \
-         decisions are read from a decisions export when one is given (later version)."
+         decisions replace them once recorded on the desk."
             .into(),
     );
     s.finish()
@@ -1055,7 +1142,7 @@ fn logic_checks(index: &Index) -> Section {
     }
     s.notes.push(
         "Consistency is OWL 2 EL reasoning with whelk over all files read; the pitfalls are OWL-MCP's 31 \
-         OOPS!-style checks, so the agent's tool and this report agree. Decisions come from decisions.json."
+         OOPS! pitfalls (its scanner implements 31 of the catalogue), so the agent's tool and this report agree. Decisions come from decisions.json."
             .into(),
     );
     s.finish()

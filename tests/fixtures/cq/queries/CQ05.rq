@@ -1,0 +1,3 @@
+# CQ05: Which items are sold items?
+PREFIX : <https://w3id.org/demo/shop#>
+SELECT ?item WHERE { ?item a :SoldItem

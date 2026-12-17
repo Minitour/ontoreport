@@ -37,7 +37,7 @@ fn found(s: &Section, check: &str) -> Vec<String> {
 #[test]
 fn releases_toml_is_read_with_paths_relative_to_it() {
     let index = ontoreport::load(&fixture()).unwrap();
-    assert_eq!(index.release_specs.len(), 1);
+    assert_eq!(index.release_specs.len(), 2);
     assert!(index.release_specs[0].files[0].ends_with("water.ttl"));
 }
 
@@ -84,6 +84,11 @@ fn each_kind_of_reuse_problem_is_found() {
         vec![w("Sea", "sea")]
     );
     assert!(found(s, "definition differs from the release").is_empty());
+    // Water files pond under river, Geo under sea.
+    assert_eq!(
+        found(s, "placed differently in two sources"),
+        vec![w("Pond", "pond")]
+    );
     assert_eq!(
         s.metric_value("releases that differ from the recorded version")
             .unwrap(),
@@ -128,7 +133,12 @@ fn recorded_decisions_apply_to_any_check() {
     let dir = tempfile::tempdir().unwrap();
     let src = fixture();
     std::fs::create_dir_all(dir.path().join("source")).unwrap();
-    for f in ["onto.ttl", "releases.toml", "source/water.ttl"] {
+    for f in [
+        "onto.ttl",
+        "releases.toml",
+        "source/water.ttl",
+        "source/geo.ttl",
+    ] {
         std::fs::copy(src.join(f), dir.path().join(f)).unwrap();
     }
     std::fs::write(

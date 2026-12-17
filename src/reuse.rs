@@ -25,6 +25,8 @@ const PROBLEMS: [&str; 6] = [
     "definition not in the release",
 ];
 
+const OWL_THING: &str = "http://www.w3.org/2002/07/owl#Thing";
+
 /// A label without the qualifier a review desk adds to tell same-named terms apart: "Agent (DwC)",
 /// "Entity (PROV-O)", "Language (DwC 2)".
 fn bare_label(label: &str) -> &str {
@@ -234,6 +236,7 @@ pub fn reuse(index: &Index, releases: Option<&Releases>) -> Section {
 
     let mut by_release: BTreeMap<String, [u64; 6]> = BTreeMap::new();
     let mut unmatched_sources: BTreeMap<String, u64> = BTreeMap::new();
+    let mut placed_differently = 0u64;
     for origin in [Origin::Statements, Origin::Candidates] {
         if !index.has(origin) {
             continue;
@@ -262,6 +265,56 @@ pub fn reuse(index: &Index, releases: Option<&Releases>) -> Section {
                 continue;
             };
             checked += 1;
+            // The same class under different parents in two releases (COB and BFO disagree on a class).
+            // owl:Thing is no placement: a release that only declares a term it imports files it there.
+            let placed = |x: &'_ ReleaseTerm| -> BTreeSet<String> {
+                x.parents
+                    .iter()
+                    .filter(|p| p.as_str() != OWL_THING)
+                    .cloned()
+                    .collect()
+            };
+            if let Some(home) = rt {
+                let mine = placed(home);
+                let mut others: Vec<String> = Vec::new();
+                for other in rels.releases.iter().filter(|r| !std::ptr::eq(*r, rel)) {
+                    let Some(ot) = other.terms.get(iri) else {
+                        continue;
+                    };
+                    let theirs = placed(ot);
+                    if mine.is_empty() || theirs.is_empty() || !mine.is_disjoint(&theirs) {
+                        continue;
+                    }
+                    others.push(format!(
+                        "{} under {}",
+                        other.name,
+                        theirs
+                            .iter()
+                            .map(|p| named(other, p))
+                            .collect::<Vec<_>>()
+                            .join(", ")
+                    ));
+                }
+                if !others.is_empty() {
+                    placed_differently += 1;
+                    s.findings.push(Finding {
+                        check: "placed differently in two sources".into(),
+                        element: format!("{} ({})", t.label, curie(iri)),
+                        origin,
+                        source: t.source.clone().or_else(|| Some(rel.name.clone())),
+                        status: status(t),
+                        detail: format!(
+                            "{} places it under {}; {}",
+                            rel.name,
+                            mine.iter()
+                                .map(|p| named(rel, p))
+                                .collect::<Vec<_>>()
+                                .join(", "),
+                            others.join("; "),
+                        ),
+                    });
+                }
+            }
             let problems = check(t, rel, rt);
             if problems.is_empty() {
                 clean += 1;
@@ -296,6 +349,10 @@ pub fn reuse(index: &Index, releases: Option<&Releases>) -> Section {
         });
     }
     s.metric("identifiers with two names", two_names);
+    s.metric(
+        "terms placed differently in two source releases",
+        placed_differently,
+    );
     s.metric("source releases read", rels.releases.len());
     s.metric("source releases that could not be read", rels.failed.len());
     let differ: Vec<&Release> = rels

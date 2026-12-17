@@ -112,6 +112,10 @@ pub struct Index {
     pub domain: Option<crate::corpus::DomainConcepts>,
     /// Source releases the project lists in releases.toml.
     pub release_specs: Vec<crate::releases::SourceSpec>,
+    /// IRIs of the ontologies a review desk describes (its ontology header pages).
+    pub desk_ontology_iris: Vec<String>,
+    /// The project's competency questions as queries (a `queries/` folder), with their test data.
+    pub requirements: Option<crate::cq::Requirements>,
     /// Check desk candidates marked Out as well (by default they are left out).
     pub include_out: bool,
 }

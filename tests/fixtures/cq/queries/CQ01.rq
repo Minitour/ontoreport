@@ -1,0 +1,3 @@
+# CQ01: Which items belong to a given category?
+PREFIX : <https://w3id.org/demo/shop#>
+SELECT ?item WHERE { ?item :belongsTo :category1 . ?item a :Item . }

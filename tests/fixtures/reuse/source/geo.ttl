@@ -1,0 +1,9 @@
+@prefix g: <http://example.org/geo#> .
+@prefix x: <http://example.org/water#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+<http://example.org/geo> a owl:Ontology ; owl:versionInfo "2026-02-01" .
+
+g:Feature a owl:Class ; rdfs:label "feature" .
+x:Pond a owl:Class ; rdfs:label "pond" ; rdfs:subClassOf x:Sea .

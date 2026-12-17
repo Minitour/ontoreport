@@ -10,7 +10,7 @@
     obo:IAO_0000115 "A living organism that moves." ;
     obo:IAO_0000119 "https://doi.org/10.0000/example" .
 :Plant a owl:Class ; rdfs:label "plant" ;
-    obo:IAO_0000115 "A living organism that photosynthesizes. Source: https://en.wikipedia.org/wiki/Plant" .
+    obo:IAO_0000115 "A living organism that photosynthesizes." .
 :Animal owl:disjointWith :Plant .
 :Hybrid a owl:Class ; rdfs:label "hybrid" ;
     rdfs:subClassOf :Animal , :Plant .

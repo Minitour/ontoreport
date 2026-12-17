@@ -24,12 +24,21 @@ missing imports were not seen, so a clean result covers only the files read).
 |---|---|---|---|
 | no path to the top class | following parents never reaches BFO's entity (when the project uses BFO) or owl:Thing | add the missing parent, or import the ontology that holds it; the detail names where the chain breaks, and the chart "Where parent chains break" shows the parents that would repair most classes at once | sometimes: parents in an import whose release ontoreport cannot read (list it in releases.toml, or put the imported file in the folder) |
 
+| kept term under an excluded parent | a candidate the review desk keeps, whose parent it marked Out | keep the parent as well, or give the term a kept parent | sometimes (the parent is deliberately left to an import) |
+
+## Structural metrics (`quality`)
+
+No findings: the section reports the OQuaRE metrics with their scores from 1 to 5, the seven OQuaRE
+characteristics, the overall score, and the number of classes with a logical definition. Compare them
+between versions of one ontology; a low score is a prompt to look, not an error.
+
 ## Provenance (`provenance`)
 
 | Check | Meaning | Fix | False alarm |
 |---|---|---|---|
 | no definition | a class or property with no textual definition (IAO:0000115, skos:definition, or an elucidation for BFO) | write one, with a source (IAO:0000119) | rare |
-| definition cites a weak source | the definition or its source points at Wikipedia or a similar general site | cite a primary source | sometimes |
+| definition without a source | the definition has no source annotation (IAO:0000119) | add the source, or record that the release the term was taken from is the source | often, for reused terms |
+| placeholder namespace | identifiers on a host reserved for examples (example.org) | choose a persistent namespace before publishing | rare |
 
 ## Reuse fidelity (`reuse`)
 
@@ -44,6 +53,7 @@ ontoreport could read; "Desk terms with no release to check against" shows what 
 | label differs from the release | the project names the term differently from its source | use the source's label, or record the deliberate change | sometimes (a qualifier in brackets is already ignored) |
 | definition differs from the release | the project's definition matches none of the source's | restore the source text, or record why it was changed and cite the source of the new text | sometimes (an older or newer release's wording) |
 | definition not in the release | the source gives no definition, yet the project has one | the text was written for the project: give it a definition source | rare |
+| placed differently in two sources | two source releases put the term under different parents, with none in common | choose one placement and record the decision | sometimes (a source that only imports part of another) |
 | identifier with two names | the project uses one identifier under two different labels | pick one label | rare |
 
 Whether a mapping declared exact is really exact (a unit per kilogram of solvent used for seawater) is not
@@ -87,3 +97,14 @@ There are no findings: these are measures, to compare between versions or betwee
 
 `id` is the pitfall code or the check name; `elements` are as the report prints them, or `"*"`. Decided
 pitfalls show their decision instead of "open".
+
+## Competency questions (`requirements`)
+
+Runs when the project has a `queries/` folder with one `.rq` file per question.
+
+| Check | Meaning | Fix | False alarm |
+|---|---|---|---|
+| question not answered | the query returns nothing, or names a property with two or more domains or ranges (P19) | add what the question needs to the ontology or the test data; give the property one domain and one range | sometimes (the query, not the ontology, is wrong) |
+| question without a query | the file holds a question but no query | write the query | no |
+| query could not be run | the query does not parse or fails | fix the query | no |
+| no competency question names the term | no query names the class or property | add a question that needs it, or remove the term | often for reused upper-level terms |

@@ -42,7 +42,7 @@ fn writes_html_and_json_reports() {
     let json: serde_json::Value =
         serde_json::from_slice(&std::fs::read(dir.path().join("report.json")).unwrap()).unwrap();
     assert_eq!(json["tool"], "ontoreport");
-    assert_eq!(json["sections"].as_array().unwrap().len(), 8);
+    assert_eq!(json["sections"].as_array().unwrap().len(), 10);
 }
 
 #[test]

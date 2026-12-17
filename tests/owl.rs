@@ -108,10 +108,11 @@ fn provenance_reads_definitions_from_the_file() {
     let weak: Vec<&str> = s
         .findings
         .iter()
-        .filter(|f| f.check == "definition cites a weak source")
+        .filter(|f| f.check == "definition without a source")
         .map(|f| f.element.as_str())
         .collect();
-    assert_eq!(weak, vec!["plant"]);
+    assert_eq!(weak, vec!["dog", "plant"]);
+    assert_eq!(metric(s, "placeholder namespaces"), 2);
     assert_eq!(
         metric(
             s,

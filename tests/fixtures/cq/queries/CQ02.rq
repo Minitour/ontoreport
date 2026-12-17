@@ -1,0 +1,3 @@
+# CQ02: Who created a given item?
+PREFIX : <https://w3id.org/demo/shop#>
+SELECT ?who WHERE { :item1 :createdBy ?who . }

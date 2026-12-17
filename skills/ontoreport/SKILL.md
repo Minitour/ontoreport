@@ -85,7 +85,11 @@ often it is a false alarm. In short:
   under two disjoint parents) and fix them.
 - **Pitfalls** are conventions. Many are deliberate (P11, domain and range left open, follows RO).
   Record those in `decisions.json` instead of changing the ontology.
-- **No path to the top class**, **no definition**, **weak definition source** are gaps to fill.
+- **No path to the top class**, **no definition**, **definition without a source** are gaps to fill.
+- **Question not answered** means the ontology (or the test data) lacks what the question's query asks
+  for, or the query names a property with several domains or ranges. ontoreport runs the queries in
+  `queries/` but does not write them: check that the query expresses the question before changing the
+  ontology.
 - **Reuse fidelity** findings compare the project with its sources: an obsolete term should be replaced
   by the one the finding names; a label or definition that differs may be a deliberate edit (then record
   it) or drift (then update it). Check the source release, quoted in the finding, before changing anything.

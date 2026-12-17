@@ -5,6 +5,7 @@
 //! published OBO files, instead of failing the whole file.
 
 pub mod pitfalls;
+pub mod quality;
 
 use std::collections::{BTreeSet, HashMap};
 use std::fs;
@@ -565,6 +566,17 @@ pub fn consistency(ontologies: &[LoadedOntology]) -> Consistency {
         consistent: !thing_unsat && unsatisfiable.is_empty(),
         unsatisfiable,
     }
+}
+
+/// The OQuaRE metrics over all loaded files together.
+pub fn quality(ontologies: &[LoadedOntology]) -> quality::QualityReport {
+    let mut merged = SetOntology::new();
+    for lo in ontologies {
+        for ac in lo.ontology.iter() {
+            merged.insert(ac.clone());
+        }
+    }
+    quality::evaluate(&merged)
 }
 
 /// The pitfall scan over all loaded files together.
